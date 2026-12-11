@@ -3,21 +3,20 @@
 echo "run_id: $RUN_ID"
 rm -rf allure-results allure-report
 ./node_modules/.bin/mocha --config .mocharc.json
+test_exit_code=$?
 
 ./node_modules/.bin/allure generate allure-results --single-file --clean
 ./bin/publish-tests.sh
 publish_exit_code=$?
 
-if [ $publish_exit_code -ne 0 ]; then
+if [ "$publish_exit_code" -ne 0 ]; then
   echo "failed to publish test results"
-  exit $publish_exit_code
+  exit "$publish_exit_code"
 fi
 
-# At the end of the test run, if the suite has failed we write a file called 'FAILED'
-if [ -f FAILED ]; then
+if [ "$test_exit_code" -ne 0 ]; then
   echo "test suite failed"
-  cat ./FAILED
-  exit 1
+  exit "$test_exit_code"
 fi
 
 echo "test suite passed"
