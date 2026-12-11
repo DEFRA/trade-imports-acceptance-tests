@@ -50,7 +50,7 @@ describe('BTMS receives an IPAFFS decision - IUU Not Compliant - IUU-4', functio
       .sendClearanceRequest()
       .then(async (test) => {
         await test.waitForCheckDecision('H222', 'N07')
-        await test.waitForCheckDecision('H224', 'X00')
+        await test.waitForCheckDecision('H224', 'N07')
       })
   })
 })
