@@ -1,5 +1,6 @@
 import pWaitFor from 'p-wait-for'
 import { TimeoutError } from 'p-timeout'
+import { dataApiClientRequest } from './dataApiClient.js'
 
 const ENDPOINTS = {
   IPAFFS: (key) =>

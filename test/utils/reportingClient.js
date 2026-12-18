@@ -95,6 +95,48 @@ export async function getDataMatches(from, to, useV2 = false, match = false) {
   return await makeGetRequest(url, headers)
 }
 
+export async function getDataMatchesAsCSV(
+  from,
+  to,
+  match = false,
+  useV2 = false
+) {
+  const url = `${BASE_URL_TRADE_IMPORTS_REPORTING}/matches/data?from=${from}&to=${to}&match=${match}`
+  const { statusCode, body } = await request(url, {
+    method: 'GET',
+    headers: {
+      Authorization: `Basic ${encodedAuth}`,
+      Accept: 'text/csv',
+      ...(useV2 ? { useV2: 'true' } : {})
+    }
+  })
+
+  if (statusCode !== 200) {
+    throw new Error(`Request failed with status ${statusCode}`)
+  }
+
+  const text = await body.text()
+  return text
+}
+
+export async function getDataReleasesAsCSV(from, to, releaseType = 'Manual') {
+  const url = `${BASE_URL_TRADE_IMPORTS_REPORTING}/releases/data?from=${from}&to=${to}&releaseType=${releaseType}`
+  const { statusCode, body } = await request(url, {
+    method: 'GET',
+    headers: {
+      Authorization: `Basic ${encodedAuth}`,
+      Accept: 'text/csv'
+    }
+  })
+
+  if (statusCode !== 200) {
+    throw new Error(`Request failed with status ${statusCode}`)
+  }
+
+  const text = await body.text()
+  return text
+}
+
 export async function waitForLevelsChange(
   initialLevels,
   getLevelsFn,
