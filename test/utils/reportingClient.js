@@ -95,13 +95,19 @@ export async function getDataMatches(from, to, useV2 = false, match = false) {
   return await makeGetRequest(url, headers)
 }
 
-export async function getDataMatchesAsCSV(from, to, match = false) {
+export async function getDataMatchesAsCSV(
+  from,
+  to,
+  match = false,
+  useV2 = false
+) {
   const url = `${BASE_URL_TRADE_IMPORTS_REPORTING}/matches/data?from=${from}&to=${to}&match=${match}`
   const { statusCode, body } = await request(url, {
     method: 'GET',
     headers: {
       Authorization: `Basic ${encodedAuth}`,
-      Accept: 'text/csv'
+      Accept: 'text/csv',
+      ...(useV2 ? { useV2: 'true' } : {})
     }
   })
 

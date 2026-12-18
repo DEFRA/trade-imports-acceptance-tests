@@ -1,4 +1,80 @@
 describe('Reporting Matches Data Consistency', function () {
+  it('Should return the ordered V2 CSV columns for a generated no-match', async function () {
+    this.timeout(70000)
+    const now = Date.now()
+    const from = new Date(now - 60 * 1000).toISOString()
+    const to = new Date(now + 120 * 1000).toISOString()
+    const mrn = generateRandomMRN()
+    const docRef = await generateDocumentReference()
+
+    await newClearanceRequest()
+      .addItem({
+        TaricCommodityCode: '1601009105',
+        GoodsDescription: 'V2 CSV no-match test',
+        ItemNetMass: '4321.678',
+        Documents: [{ DocumentCode: 'C640', DocumentReference: docRef }],
+        Checks: [{ CheckCode: 'H221', DepartmentCode: 'AHVLA' }]
+      })
+      .withMRN(mrn)
+      .withEntryVersionNumber(1)
+      .sendClearanceRequest()
+      .then(async (test) => {
+        await test.waitForDecision('X00')
+      })
+
+    let csvData
+    await pollForExpectedValue(
+      async () => {
+        csvData = await getDataMatchesAsCSV(from, to, false, true)
+        return csvData
+      },
+      (data) => data.split(/\r?\n/).some((line) => line.split(',')[1] === mrn),
+      true
+    )
+
+    const lines = csvData.split(/\r?\n/)
+    expect(lines[0]).to.equal(
+      'Last updated,MRN,Item number,Commodity code,Check code,Description,Quantity/Weight,CHED reference,Match,Authority,Decision,Decision reason,Level,Mode,Dispatch country code,Declarant Id'
+    )
+
+    const matchingRows = lines.filter((line) => line.split(',')[1] === mrn)
+    expect(matchingRows).to.have.lengthOf(1)
+    const columns = matchingRows[0].split(',')
+    expect(columns).to.have.lengthOf(16)
+
+    const timestamp = columns[0]
+    expect(timestamp).to.match(
+      /^(0[1-9]|1[0-2])\/(0[1-9]|[12]\d|3[01])\/\d{4} ([01]\d|2[0-3]):[0-5]\d:[0-5]\d$/
+    )
+    const [date, time] = timestamp.split(' ')
+    const [month, day, year] = date.split('/').map(Number)
+    const [hours, minutes, seconds] = time.split(':').map(Number)
+    const timestampMs = Date.UTC(year, month - 1, day, hours, minutes, seconds)
+    const parsedDate = new Date(timestampMs)
+    expect(parsedDate.getUTCMonth() + 1).to.equal(month)
+    expect(parsedDate.getUTCDate()).to.equal(day)
+    expect(timestampMs).to.be.at.least(new Date(from).getTime() - 1000)
+    expect(timestampMs).to.be.below(new Date(to).getTime())
+
+    expect(columns.slice(1)).to.deep.equal([
+      mrn,
+      '1',
+      '1601009105',
+      'H221',
+      'V2 CSV no-match test',
+      '4321.678',
+      docRef,
+      'No',
+      'AHVLA',
+      'X00',
+      `A Customs Declaration has been submitted however no matching CVEDA(s) have been submitted to Animal Health for CVEDA number(s) ${docRef}.`,
+      '1',
+      'Active',
+      'CN',
+      'GB123456789013'
+    ])
+  })
+
   it('Should verify noMatch count matches the number of rows returned from matches/data endpoint', async function () {
     this.timeout(70000)
     const now = Date.now()
@@ -148,7 +224,7 @@ describe('Reporting Matches Data Consistency', function () {
       )
       expect(parsedTimestamp.getTime()).to.be.lessThanOrEqual(
         toDate.getTime(),
-        `Timestamp ${timestamp} should be <= to date ${to}`
+        `Timestamp ${timestamp} shouldfor be <= to date ${to}`
       )
 
       testLogger.info(`Row ${index}: timestamp=${timestamp}, mrn=${mrn}`)
